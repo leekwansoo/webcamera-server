@@ -38,7 +38,7 @@ you can find IP Address for connected IPCAMERA with "arp -a" or "TAPO APP for IP
 ## Add OpenH264.dll into .venv/ ..../cv2/
   copy "openh264-2.5.0-win64.dll" to \venv\Lib\site-packages\cv2\openh264-2.5.0-win64.dll
   
-  add recordings folder 
+  add file into recordings folder 
 
 ## For IP Camera 
 ```text
