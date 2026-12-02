@@ -10,7 +10,7 @@ chose Widows
 
 
 
-## Procedures after clone this repositoryOpen the Terminal
+## Procedures after clone this repository
 Open the new terminal and create a venv
 ```text
 with uv commands
@@ -19,7 +19,11 @@ with uv commands
   .venv/Scripts/activate
   uv add -r requirements.txt
 ```
-
+## One single command "uv sync" can replace all above uv commands
+Open the new terminal and execute uv sync
+```text
+uv sync
+```
 ## add .env file in the root directory
 ```text
 TAPO_USERNAME=""
