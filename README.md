@@ -10,7 +10,7 @@ chose Widows
 
 
 
-## Procedures after clone this repositoryOpen the Terminal
+## Procedures after clone this repository
 Open the new terminal and create a venv
 ```text
 with uv commands
@@ -19,7 +19,11 @@ with uv commands
   .venv/Scripts/activate
   uv add -r requirements.txt
 ```
-
+## One single command "uv sync" can replace all above uv commands
+Open the new terminal and execute uv sync
+```text
+uv sync
+```
 ## add .env file in the root directory
 ```text
 TAPO_USERNAME=""
@@ -34,7 +38,7 @@ you can find IP Address for connected IPCAMERA with "arp -a" or "TAPO APP for IP
 ## Add OpenH264.dll into .venv/ ..../cv2/
   copy "openh264-2.5.0-win64.dll" to \venv\Lib\site-packages\cv2\openh264-2.5.0-win64.dll
   
-  add recordings folder 
+  add file into recordings folder 
 
 ## For IP Camera 
 ```text
