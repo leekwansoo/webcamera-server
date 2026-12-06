@@ -4,6 +4,7 @@ from usbx import usb
 KNOWN_PRODUCTS = {
     (0x046d, 0x0825): "Logitech C270 HD WEBCAM",
     (0x0bda, 0x0129): "Realtek RTS5129 Card Reader",
+    (0x04e8, 0x6860): "Samsung Galaxy Tab A9",
     (0x248a, 0x8373): "Samsung Wireless Combo (Keyboard+Mouse Dongle)",
     (0x8087, 0x0026): "Intel AX201 Bluetooth",
 }
@@ -14,6 +15,9 @@ CLASS_NAMES = {
     8: "Mass Storage",
     9: "Hub",
     14: "Video (웹캠)",
+    15: "Smart Card",
+    16: "Image (카메라)",
+    17: "Tablet",
     224: "Wireless (Bluetooth/WiFi)",
     255: "Vendor Specific",
 }

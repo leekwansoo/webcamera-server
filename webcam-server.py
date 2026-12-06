@@ -14,7 +14,10 @@ from utils.frame_handler import synced_mjpeg_generator, mjpeg_generator, dummy_m
 
 
 _cameras = {name: get_camera(name) for name in CAMERA_CONFIG}
-print(_cameras)
+for name, cam in _cameras.items():
+    if cam is None:
+        _cameras[name] = open_camera_with_fallback(name)
+    print(_cameras[name])
 
 class CombinedFrameSource:
     def __init__(self, mode="portrait_wide"):
@@ -92,7 +95,7 @@ templates = Jinja2Templates(directory="templates")
 
 
 # 1. Viewer - combined source에서만 읽음
-def generate_frames():
+def generate_frames(cam_names):
     print("[VIDEO_FEED] waiting for cameras...")
     # ✅ 카메라가 준비될 때까지 기다림 - 바로 yield 안 함
     if not combined_source.wait_until_ready_sync(timeout=10):
@@ -101,7 +104,7 @@ def generate_frames():
     print("[VIDEO_FEED] cameras ready, streaming...")
     while True:
         # frame = combined_source.synced_get_frame()
-        frame = get_synced_split_frame(mode="portrait_wide")
+        frame = get_synced_split_frame(mode="portrait_wide", cam_names=cam_names)
         ret, jpeg = cv2.imencode('.jpg', frame, [int(cv2.IMWRITE_JPEG_QUALITY), 70])
         if not ret:
             continue
@@ -172,15 +175,29 @@ def generate_live_skeleton_frames():
 # FastAPI routes for webcam server
 @app.get("/", response_class=HTMLResponse)
 async def index(request: Request):
-    return templates.TemplateResponse(request, "webcam_index.html")
+    cameras = sorted(CAMERA_CONFIG.keys())  # ["WEBCAM1", "WEBCAM2", ...]
+    print(f"Webcam available, cameras: {cameras}")
+    return templates.TemplateResponse(
+        request,
+        "webcam_index.html",
+        {"now": datetime.datetime.now(), "cameras": cameras}
+    )
 
 @app.get("/webcam", response_class=HTMLResponse)
 async def webcam(request: Request):
-    return templates.TemplateResponse(request, "webcam-viewer.html", {"now": datetime.datetime.now()})
-
+    # CAMERA_CONFIG = {"WEBCAM1": 0, "WEBCAM2": 1, "WEBCAM3": 2, ...}
+    # Add a new camera in CAMERA_CONFIG -> it appears on /webcam automatically, no HTML edit
+    cameras = sorted(CAMERA_CONFIG.keys())  # ["WEBCAM1", "WEBCAM2", ...]
+    print(f"Webcam page requested, cameras: {cameras}")
+    return templates.TemplateResponse(
+        request,
+        "webcam-viewer.html",
+        {"now": datetime.datetime.now(), "cameras": cameras}
+    )
 @app.get("/api/webcam/{cam_name}/stream")
 async def api_named_stream(cam_name: str):
     cam_name = cam_name.upper()
+    print(f"Webcam stream requested: {cam_name}")
     if cam_name not in CAMERA_CONFIG:
         #return JSONResponse({"error": "Use WEBCAM1 or WEBCAM2"}, status_code=404)
         return StreamingResponse(dummy_mjpeg_generator(cam_name), media_type="multipart/x-mixed-replace; boundary=frame")
@@ -190,11 +207,14 @@ async def api_named_stream(cam_name: str):
         return StreamingResponse(dummy_mjpeg_generator(cam_name), media_type="multipart/x-mixed-replace; boundary=frame")
     return StreamingResponse(mjpeg_generator(cam_name), media_type="multipart/x-mixed-replace; boundary=frame")
 
-@app.get("/video_feed")
-async def video_feed():
+@app.get("/video_feed/{cam_names}")
+async def video_feed(cam_names: str):
     """feeding video stream from the synced cameras in portrait_wide mode"""
-    print("Webcam video feed requested")
-    return StreamingResponse(generate_frames(), media_type="multipart/x-mixed-replace; boundary=frame")
+    invalid_names = [name for name in cam_names.split(",") if name not in CAMERA_CONFIG]
+    if invalid_names:
+        return JSONResponse({"error": f"Invalid camera names: {', '.join(invalid_names)}"}, status_code=400)
+    print(f"Webcam video feed requested: {cam_names}")
+    return StreamingResponse(generate_frames(cam_names), media_type="multipart/x-mixed-replace; boundary=frame")
 
 # Keep your existing dict, just add "state"
 # passive = idle, preparing = warming up 14-15s, active = really writing file

@@ -17,10 +17,10 @@ CAMERAS_USB = [
     {"type": "usb", "source": 1, "name": "RIGHT"}
 ]
 
-CAMERA_CONFIG = {"WEBCAM1": 0, "WEBCAM2": 1}
+CAMERA_CONFIG = {"WEBCAM1": 0, "WEBCAM2": 1, "WEBCAM3": 2, "WEBCAM4": 3}
 OUTPUT_DIR = Path("recordings")
 OUTPUT_DIR.mkdir(exist_ok=True)
-from utils.usb_device import list_usb_devices
+from utils.usb_device import list_usb_devices, list_webcam_devices
 
 
 BASE_DIR = Path(__file__).parent
@@ -31,6 +31,8 @@ STATE = {
     "Camera2": {"online": True, "motion": False},
     "Webcam1": {"online": True, "motion": False},
     "Webcam2": {"online": True, "motion": False},
+    "Webcam3": {"online": True, "motion": False},
+    "Webcam4": {"online": True, "motion": False},
 }
 
 _camera_open_locks = {name: threading.Lock() for name in CAMERA_CONFIG}

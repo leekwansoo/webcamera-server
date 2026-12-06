@@ -18,9 +18,21 @@
 </head>
 <body>
 <h2>Web Camera Dual - Sync View (Portrait Wide 16:9)</h2>
-
 <div class="video-wrap">
-  <img id="videoImg" src="/video_feed" />
+  <table>
+    <tbody>
+      {% for cam in cameras %}
+      <td>
+        <input type="checkbox" id="{{ cam }}" name="cameras" value="{{ cam }}">
+        {{ cam }}
+      </td>
+      {% endfor %}
+      <td> <button id="video_feed" type="button" onclick="showSelectedFeed()">Video Feed</button></td>
+    </tbody>
+  </table>
+  <br>
+
+  <img id="videoImg" />
 </div>
 
 <!-- STATUS + BUTTONS MUST BE OUTSIDE .video-wrap -->
@@ -36,6 +48,8 @@
 <p>왼쪽: WEBCAM1 / 오른쪽: WEBCAM2 - 1260x640 Portrait Wide - 비율 정상</p>
 
 <script>
+  const SERVER_CAMERAS = {{ cameras | tojson }};
+  let CAMERAS = [...SERVER_CAMERAS];
   const statusEl = document.getElementById('recordStatus');
   const fileEl = document.getElementById('recordedFile');
   const btnStart = document.getElementById('btnStart');
@@ -48,6 +62,15 @@
 
   let recordingTimer = null;
   let recordingSecs = 0;
+
+  async function showSelectedFeed() {
+    const selectedCameras = select_checked_webcams();
+    if (selectedCameras.length === 0) {
+      alert('Select at least one camera.');
+      return;
+    }
+    document.getElementById('videoImg').src = `/video_feed/${selectedCameras.join(',')}`;
+  }
 
   async function startRecording() {
   statusEl.textContent = 'Preparing for Record...';
@@ -78,6 +101,11 @@
     statusEl.textContent = 'Record failed to start';
     btnStart.disabled = false;
   }
+}
+
+function select_checked_webcams() {
+  return Array.from(document.querySelectorAll('input[name="cameras"]:checked'))
+    .map(input => input.value);
 }
 
 function showRecording() {

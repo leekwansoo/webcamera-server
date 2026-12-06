@@ -7,77 +7,110 @@
 <script src="https://cdn.tailwindcss.com"></script>
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
 <style>
-.toggle-checkbox:checked { right: 0; border-color: #10B981; }
-.toggle-checkbox:checked + .toggle-label { background-color: #10B981; }
 .log-uplink { border-left: 3px solid #10B981; }
 .log-downlink { border-left: 3px solid #3B82F6; }
 .log-alarm { border-left: 3px solid #EF4444; }
+.log-item { padding: 6px 8px; margin-bottom: 4px; background: #1F2937; border-radius: 4px; font-size: 12px; }
+.cam-card img.offline { opacity: 0.25; }
 </style>
 </head>
 <body class="bg-gray-900 text-white min-h-screen">
-<!-- Header -->
+<div class="p-4 flex flex-wrap items-center gap-3">
+  <h1 class="text-xl font-bold"><i class="fas fa-video text-red-400"></i> Home Camera Monitoring</h1>
+  <span id="camCount" class="text-xs bg-gray-700 px-2 py-1 rounded"></span>
+  <span class="text-xs text-gray-400">Updated: {{ now }}</span>
+  <div class="flex gap-2 ml-auto">
+    <input id="addCamInput" placeholder="WEBCAM3" class="bg-gray-800 border border-gray-700 rounded px-2 py-1 text-sm w-32 uppercase">
+    <button onclick="addCamera()" class="bg-green-600 hover:bg-green-700 px-3 py-1 rounded text-sm"><i class="fas fa-plus"></i> Add</button>
+  </div>
+</div>
 
 <div class="grid grid-cols-12 gap-4 p-4">
-  <!-- Right: Camera + Log -->
-  <div class="col-span-12 lg:col-span-4 space-y-4">
-    <!-- Camera Monitoring -->
+  <div class="col-span-12 lg:col-span-8">
+    <div id="cameraGrid" class="grid grid-cols-1 md:grid-cols-2 gap-3"></div>
+    <p id="noCamMsg" class="hidden text-gray-400 text-sm">No cameras in CAMERA_CONFIG. Add one in webcam-server.py CAMERA_CONFIG.</p>
+  </div>
+  <div class="col-span-12 lg:col-span-4">
     <div class="bg-gray-800 rounded-lg p-4">
-      <h2 class="font-bold mb-3"><i class="fas fa-video text-red-400"></i> Home Camera Monitoring</h2>
-      <div class="grid grid-cols-1 gap-3">
-        <div class="bg-black rounded relative overflow-hidden">
-          <div class="aspect-video bg-gray-900 flex items-center justify-center">
-            <i class="fas fa-camera text-4xl text-gray-600"></i>
-            <img src="/api/webcam/WEBCAM1/stream" onerror="this.style.display='none'" class="absolute inset-0 w-full h-full object-contain" alt="Camera2 live">
-            <div class="absolute top-2 left-2 bg-red-600 text-xs px-2 py-1 rounded flex items-center gap-1"><span class="w-2 h-2 bg-white rounded-full animate-pulse"></span>LIVE</div>
-            <div class="absolute top-2 right-2 bg-black/70 text-xs px-2 py-1 rounded">WEBCAM1 - 740P</div>
-            <div class="absolute bottom-2 left-2 text-xs bg-black/70 px-2 py-1 rounded">Motion: <span id="cam1Motion" class="text-yellow-400">No</span></div>
-          </div>
-          <div class="p-2 flex gap-2">
-            <button onclick="cameraAction('WEBCAM1','SNAPSHOT')" class="bg-blue-600 hover:bg-blue-700 px-3 py-1 rounded text-xs"><i class="fas fa-camera"></i> Snapshot</button>
-            <button onclick="cameraAction('WEBCAM1','START_RECORD')" class="bg-gray-700 hover:bg-gray-600 px-3 py-1 rounded text-xs"><i class="fas fa-record-vinyl"></i> REC</button>
-            <button onclick="cameraAction('WEBCAM1','MOTION_ON')" class="bg-yellow-600 hover:bg-yellow-700 px-3 py-1 rounded text-xs">Motion ON</button>
-          </div>
-        </div>  
-      </div>
-      <!-- Second Camera -->
-       <p>Second Camera</p>
-      <div class="grid grid-cols-1 gap-3">
-        <div class="bg-black rounded relative overflow-hidden">
-          <div class="aspect-video bg-gray-900 flex items-center justify-center">
-            <i class="fas fa-camera text-4xl text-gray-600"></i>
-            <img src="/api/webcam/WEBCAM2/stream" onerror="this.style.display='none'" class="absolute inset-0 w-full h-full object-contain" alt="Camera2 live">
-            <div class="absolute top-2 left-2 bg-red-600 text-xs px-2 py-1 rounded flex items-center gap-1"><span class="w-2 h-2 bg-white rounded-full animate-pulse"></span>LIVE</div>
-            <div class="absolute top-2 right-2 bg-black/70 text-xs px-2 py-1 rounded">WEBCAM2 - 740P</div>
-            <div class="absolute bottom-2 left-2 text-xs bg-black/70 px-2 py-1 rounded">Motion: <span id="cam1Motion" class="text-yellow-400">No</span></div>
-          </div>
-          <div class="p-2 flex gap-2">
-            <button onclick="cameraAction('WEBCAM2','SNAPSHOT')" class="bg-blue-600 hover:bg-blue-700 px-3 py-1 rounded text-xs"><i class="fas fa-camera"></i> Snapshot</button>
-            <button onclick="cameraAction('WEBCAM2','START_RECORD')" class="bg-gray-700 hover:bg-gray-600 px-3 py-1 rounded text-xs"><i class="fas fa-record-vinyl"></i> REC</button>
-            <button onclick="cameraAction('WEBCAM2','MOTION_ON')" class="bg-yellow-600 hover:bg-yellow-700 px-3 py-1 rounded text-xs">Motion ON</button>
-          </div>
-        </div>
-        
-      </div>
+      <h2 class="font-bold mb-3"><i class="fas fa-list"></i> Log</h2>
+      <div id="logBox" class="max-h-[60vh] overflow-y-auto"></div>
+      <button onclick="document.getElementById('logBox').innerHTML=''" class="mt-2 bg-gray-700 px-3 py-1 rounded text-xs">Clear</button>
     </div>
-
   </div>
 </div>
 
 <script>
-let devices = {};
-let tempHistory = [];
-const maxHistory = 20;
-async function addLog(message, type){
+// ✅ Server injects ALL existing cameras from CAMERA_CONFIG - no ?n= needed
+//    If server passes [] or template is opened as static file, fallback to ?cams= / ?n= / /api/webcam/list
+const SERVER_CAMERAS = {{ cameras | tojson }};
+let CAMERAS = [...SERVER_CAMERAS];
+const params = new URLSearchParams(location.search);
 
-async function cameraAction(camId, action){
-  addLog(`[DOWNLINK] Server -> ${camId}: ${action}`, 'downlink');
-  const res = await fetch(`/api/control/camera/${camId}`, {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({action})});
-  const data = await res.json();
-  addLog(`[UPLINK] ${camId} -> Server: ${action} OK ${data.snapshot_url||''}`, 'uplink');
+function renderCameras() {
+  const grid = document.getElementById('cameraGrid');
+  const noMsg = document.getElementById('noCamMsg');
+  grid.innerHTML = '';
+  document.getElementById('camCount').textContent = CAMERAS.length ? `${CAMERAS.length} cameras: ${CAMERAS.join(', ')}` : '0 cameras';
+  noMsg.classList.toggle('hidden', CAMERAS.length > 0);
+  CAMERAS.forEach(camId => {
+    const card = document.createElement('div');
+    card.className = 'cam-card bg-black rounded relative overflow-hidden';
+    card.innerHTML = `
+      <div class="aspect-video bg-gray-900 flex items-center justify-center relative">
+        <i class="fas fa-camera text-4xl text-gray-600 absolute"></i>
+        <img src="/api/webcam/${camId}/stream" data-cam="${camId}" class="absolute inset-0 w-full h-full object-contain" alt="${camId} live"
+             onerror="this.classList.add('offline'); document.getElementById('status-${camId}').textContent='Offline / Dummy'; document.getElementById('status-${camId}').className='text-red-400';"
+             onload="document.getElementById('status-${camId}').textContent='LIVE';">
+        <div class="absolute top-2 left-2 bg-red-600 text-xs px-2 py-1 rounded flex items-center gap-1"><span class="w-2 h-2 bg-white rounded-full animate-pulse"></span>LIVE</div>
+        <div class="absolute top-2 right-2 bg-black/70 text-xs px-2 py-1 rounded">${camId} - 720P</div>
+        <div class="absolute bottom-2 left-2 text-xs bg-black/70 px-2 py-1 rounded">Status: <span id="status-${camId}" class="text-yellow-400">Connecting...</span></div>
+        <div class="absolute bottom-2 right-2 text-xs bg-black/70 px-2 py-1 rounded">Motion: <span id="motion-${camId}" class="text-yellow-400">No</span></div>
+      </div>
+      <div class="p-2 flex gap-2 bg-gray-800">
+        <button onclick="cameraAction('${camId}','SNAPSHOT')" class="bg-blue-600 hover:bg-blue-700 px-3 py-1 rounded text-xs"><i class="fas fa-camera"></i> Snapshot</button>
+        <button onclick="cameraAction('${camId}','START_RECORD')" class="bg-gray-700 hover:bg-gray-600 px-3 py-1 rounded text-xs"><i class="fas fa-record-vinyl"></i> REC</button>
+        <button onclick="cameraAction('${camId}','MOTION_ON')" class="bg-yellow-600 hover:bg-yellow-700 px-3 py-1 rounded text-xs">Motion ON</button>
+        <button onclick="removeCamera('${camId}')" class="ml-auto bg-red-700 hover:bg-red-600 px-3 py-1 rounded text-xs"><i class="fas fa-trash"></i></button>
+      </div>`;
+    grid.appendChild(card);
+  });
 }
-
-// Init
-
+function addCamera() {
+  const v = document.getElementById('addCamInput').value.trim().toUpperCase();
+  if (!v) return;
+  if (CAMERAS.includes(v)) { addLog(`${v} already added`, 'alarm'); return; }
+  CAMERAS.push(v);
+  document.getElementById('addCamInput').value = '';
+  renderCameras();
+  addLog(`[DOWNLINK] Added ${v}`, 'downlink');
+}
+function removeCamera(camId) { CAMERAS = CAMERAS.filter(c => c !== camId); renderCameras(); }
+function addLog(message, type) {
+  const box = document.getElementById('logBox');
+  const div = document.createElement('div');
+  div.className = 'log-item ' + (type === 'uplink' ? 'log-uplink' : type === 'downlink' ? 'log-downlink' : type === 'alarm' ? 'log-alarm' : '');
+  div.textContent = `${new Date().toLocaleTimeString()} ${message}`;
+  box.prepend(div);
+}
+async function cameraAction(camId, action) {
+  addLog(`[DOWNLINK] Server -> ${camId}: ${action}`, 'downlink');
+  try {
+    const res = await fetch(`/api/control/camera/${camId}`, {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({action})});
+    const data = await res.json();
+    addLog(`[UPLINK] ${camId} -> Server: ${action} OK ${data.snapshot_url || ''}`, 'uplink');
+  } catch (e) { addLog(`[ALARM] ${camId} ${action} failed: ${e}`, 'alarm'); }
+}
+(async function init() {
+  // Override only if user explicitly passes ?cams= or ?n= in URL
+  if (params.has('cams')) CAMERAS = params.get('cams').split(',').map(s => s.trim().toUpperCase()).filter(Boolean);
+  else if (params.has('n')) { const n = parseInt(params.get('n'), 10) || 2; CAMERAS = Array.from({length: n}, (_, i) => `WEBCAM${i+1}`); }
+  else if (!CAMERAS.length) {
+    try { const r = await fetch('/api/webcam/list'); if (r.ok) { const j = await r.json(); if (Array.isArray(j) && j.length) CAMERAS = j.map(s => String(s).toUpperCase()); } } catch (e) {}
+    if (!CAMERAS.length) CAMERAS = ['WEBCAM1', 'WEBCAM2'];
+  }
+  renderCameras();
+  addLog(`Viewer started with ${CAMERAS.length} cameras`, 'uplink');
+})();
 </script>
 </body>
 </html>

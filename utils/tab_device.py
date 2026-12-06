@@ -22,7 +22,6 @@ CLASS_NAMES = {
     16: "Image (카메라)",
     17: "Tablet",
     224: "Wireless (Bluetooth/WiFi)",
-    225: "Wireless (Bluetooth/WiFi)",
     255: "Vendor Specific",
 }
 

@@ -9,7 +9,9 @@ print(f"OUTPUT_DIR:{OUTPUT_DIR}")
 _cameras: dict[str, cv2.VideoCapture] = {}
 _locks: dict[str, threading.Lock] = {
     "WEBCAM1": threading.Lock(),
-    "WEBCAM2": threading.Lock(),
+    "WEBCAM2": threading.Lock(), 
+    "WEBCAM3": threading.Lock(),
+    "WEBCAM4": threading.Lock(),
 }
 
 def to_portrait_wide(frame, width_factor=1.75):
@@ -70,8 +72,8 @@ def dummy_mjpeg_generator(name: str):
 recording_state = {"active": False, "writer": None}
 
 # --- NEW: Portrait frame adjust (same as Tapo IP version) ---
-def get_synced_split_frame(mode="portrait_wide"):
-    cams = [get_camera("WEBCAM1"), get_camera("WEBCAM2")]
+def get_synced_split_frame(mode="portrait_wide", cam_names="WEBCAM1,WEBCAM2"):
+    cams = [get_camera(name) for name in cam_names.split(",")]
     frames = []
     
     for cam in cams:
@@ -98,8 +100,8 @@ def get_synced_split_frame(mode="portrait_wide"):
     combined = np.hstack(frames)
     ts = time.strftime("%Y-%m-%d %H:%M:%S")
     cv2.putText(combined, ts, (10, 25), cv2.FONT_HERSHEY_SIMPLEX, 0.6, (0,255,0), 2)
-    cv2.putText(combined, "WEBCAM1", (10, 50), cv2.FONT_HERSHEY_SIMPLEX, 0.6, (0,255,255), 2)
-    cv2.putText(combined, "WEBCAM2", (frames[0].shape[1] + 10, 50), cv2.FONT_HERSHEY_SIMPLEX, 0.6, (0,255,255), 2)
+    for i, name in enumerate(cam_names.split(",")):
+        cv2.putText(combined, name, (i * frames[0].shape[1] + 10, 50), cv2.FONT_HERSHEY_SIMPLEX, 0.6, (0,255,255), 2)
     if recording_state["active"]:
         cv2.circle(combined, (combined.shape[1]-20, 20), 8, (0,0,255), -1)
     return combined
