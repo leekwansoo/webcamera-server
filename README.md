@@ -59,6 +59,13 @@ From Browser
 ## Recording Combined Views from IPCamera and WebCamera
 make sure you created "recordings" dirctory at the root-directory since all generated mp3 files will be stored in that directory
 
+Webcam recording starts in the background and changes from preparing to
+recording after the first frame is written. If frames or a video writer cannot
+be initialized, the page displays the error and allows another attempt.
+Select cameras and start the video feed before recording. The feed and recording
+share the same frames. Camera selection is shared by the server and cannot be
+changed while a recording is active or stopping.
+
 ## View Recorded MP3 files with video-server.py
 ```text
 From terminal

@@ -45,7 +45,7 @@
 </div>
 
 <p id="waitMsg">Wait for WebCamera Activation</p>
-<p>왼쪽: WEBCAM1 / 오른쪽: WEBCAM2 - 1260x640 Portrait Wide - 비율 정상</p>
+<p>Recording uses the cameras selected for the video feed.</p>
 
 <script>
   const SERVER_CAMERAS = {{ cameras | tojson }};
@@ -54,10 +54,16 @@
   const fileEl = document.getElementById('recordedFile');
   const btnStart = document.getElementById('btnStart');
   const btnStop = document.getElementById('btnStop');
+  const btnVideoFeed = document.getElementById('video_feed');
+  let displayedCameras = [];
 
   // Clear the Wait message once the video feed loads.
   document.getElementById('videoImg').addEventListener('load', () => {
     document.getElementById('waitMsg').textContent = '';
+  });
+  document.getElementById('videoImg').addEventListener('error', () => {
+    displayedCameras = [];
+    document.getElementById('waitMsg').textContent = 'Video feed unavailable. If recording is stopping, try again shortly.';
   });
 
   let recordingTimer = null;
@@ -69,22 +75,30 @@
       alert('Select at least one camera.');
       return;
     }
+    displayedCameras = selectedCameras;
     document.getElementById('videoImg').src = `/video_feed/${selectedCameras.join(',')}`;
   }
 
   async function startRecording() {
+  if (displayedCameras.length === 0) {
+    statusEl.textContent = 'Select cameras and start the video feed first';
+    return;
+  }
   statusEl.textContent = 'Preparing for Record...';
   fileEl.textContent = '';
   btnStart.disabled = true;
   btnStop.disabled = true;
+  btnVideoFeed.disabled = true;
 
   try {
-    const res = await fetch('/webcam/start_recording', { method: 'POST' });
+    const cameras = encodeURIComponent(displayedCameras.join(','));
+    const res = await fetch(`/webcam/start_recording?cam_names=${cameras}`, { method: 'POST' });
     const d = await res.json(); // <-- call ONLY ONCE
 
     if (!res.ok) {
-      statusEl.textContent = 'Record failed to start';
+      statusEl.textContent = d.error || 'Record failed to start';
       btnStart.disabled = false;
+      btnVideoFeed.disabled = false;
       return;
     }
 
@@ -100,6 +114,7 @@
   } catch (e) {
     statusEl.textContent = 'Record failed to start';
     btnStart.disabled = false;
+    btnVideoFeed.disabled = false;
   }
 }
 
@@ -148,16 +163,30 @@ function showRecording() {
     } finally {
       btnStart.disabled = false;
       btnStop.disabled = true;
+      btnVideoFeed.disabled = false;
     }
   }
 
 async function pollUntilRecording() {
   const poll = setInterval(async () => {
-    const res = await fetch('/webcam/recording_state');
-    const d = await res.json();
-    if (d.state === 'active') {
+    try {
+      const res = await fetch('/webcam/recording_state');
+      if (!res.ok) throw new Error('Unable to check recording state');
+      const d = await res.json();
+      if (d.state === 'active') {
+        clearInterval(poll);
+        showRecording();
+      } else if (!d.active) {
+        clearInterval(poll);
+        statusEl.textContent = d.error || 'Recording stopped';
+        btnStart.disabled = false;
+        btnVideoFeed.disabled = false;
+      }
+    } catch (e) {
       clearInterval(poll);
-      showRecording();
+      statusEl.textContent = 'Unable to check recording state';
+      btnStart.disabled = false;
+      btnVideoFeed.disabled = false;
     }
   }, 1000);
 }
