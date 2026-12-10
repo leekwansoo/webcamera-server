@@ -223,4 +223,4 @@ async def generate_skeleton_frames(file_name: str):
 
 if __name__ == "__main__":
     import uvicorn
-    uvicorn.run("webcam-server:app", host="0.0.0.0", port=8000, reload=False)
+    uvicorn.run("webcam_server:app", host="0.0.0.0", port=8000, reload=False)
