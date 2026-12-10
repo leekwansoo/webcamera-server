@@ -27,8 +27,8 @@ async def lifespan(app: FastAPI):
     _cameras.clear()
 
 app = FastAPI(lifespan=lifespan)
-
-templates = Jinja2Templates(directory="templates")
+# ✅ Fix templates path when frozen by PyInstaller
+templates = Jinja2Templates(directory=Path(__file__).resolve().parent / "templates")
 
 # recordings 폴더 마운트 (한번만)
 try:
