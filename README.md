@@ -51,10 +51,11 @@ From Browser
 ## For Web Camera 
 ```text
 From Terminal
-  python webcam-server.py
+  python main.py
 From Browser
-  localhost:8000  : then you will see the 2 combined view frame for 2 Webcam Cameras
-  localhost:8000/webcam  : you will see two separate frames for webcam1 and webcam2
+  localhost:8000  : then you will see the select menu for webcam for combined view frames
+  localhost:8000/webcam  : you will see two separate frames for webcam1, webcam2, webcam3 and Webcam4.
+  localhost:8000/recordings  : you will see the video_viewer
 ```
 ## Recording Combined Views from IPCamera and WebCamera
 make sure you created "recordings" dirctory at the root-directory since all generated mp3 files will be stored in that directory
