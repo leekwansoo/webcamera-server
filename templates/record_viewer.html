@@ -181,6 +181,7 @@ async function saveSkeleton() {
   if (!currentFile) { alert('파일을 먼저 클릭하세요'); return; }
   if (currentFile.startsWith('skeleton_')) { alert('이미 스켈레톤 파일입니다'); return; }
   try {
+    alert('Skeleton Recording 시작');
     const res = await fetch('/api/save_skeleton/' + encodeURIComponent(currentFile), { method: 'POST' });
     const data = await res.json();
     console.log('saveSkeleton:', data);

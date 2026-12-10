@@ -1,22 +1,10 @@
-from fastapi import FastAPI, Request
-from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, StreamingResponse
-from fastapi.staticfiles import StaticFiles
-from fastapi.templating import Jinja2Templates
-from contextlib import ExitStack
+
 from pathlib import Path
 import mediapipe as mp
 from mediapipe.tasks import python as mp_tasks
 from mediapipe.tasks.python import vision
 import numpy as np
-import cv2, os, time, threading, datetime
-
-app = FastAPI()
-templates = Jinja2Templates(directory="templates")
-# recordings 폴더 마운트 (한번만)
-try:
-    app.mount("/recordings_files", StaticFiles(directory="recordings"), name="recordings_files")
-except:
-    pass # 이미 마운트 되어있으면 패스
+import cv2, os, time, threading, datetime 
 
 VIDEO_DIR = "recordings"
 
@@ -29,7 +17,7 @@ if not os.path.exists(MODEL_PATH):
         "https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_heavy/float16/1/pose_landmarker_heavy.task",
         MODEL_PATH
     )
-
+    
 # ===== MediaPipe Pose 33 Landmarks =====
 
 POSE_LANDMARKS = {
@@ -440,106 +428,3 @@ def save_skeleton_video(input_path: Path, output_path: Path):
     print(f"[SAVE] Done: {output_path} ({output_path.stat().st_size/1024:.0f} KB)")
     return True
 
-           
-VIDEO_DIR = Path("recordings")
-VIDEO_DIR.mkdir(exist_ok=True)
-
-@app.get("/recordings", response_class=HTMLResponse)
-async def recordings_viewer(request: Request):
-    rec_dir = Path("recordings")
-    rec_dir.mkdir(exist_ok=True)
-    files = sorted(rec_dir.glob("*.mp4"), key=lambda x: x.stat().st_mtime, reverse=True)
-    
-    # JS에서 안전하게 쓰기 위해 파일명 리스트를 JSON으로
-    file_list_json = [f.name for f in files]
-    print(file_list_json)
-
-    return templates.TemplateResponse(request,"record_viewer.html", {"files": file_list_json})
-
-# 2. API - JSON list for JS - THIS IS MISSING NOW
-@app.get("/api/recordings")
-async def api_list_recordings():
-    files = sorted(
-        [f.name for f in VIDEO_DIR.glob("*.mp4")],
-        reverse=True  # newest first
-    )
-    return files  # -> ["dual_20261103_222147.mp4", ...]
-
-# 3. Actual video file - for <video src>
-@app.get("/api/recordings/{file_name:path}")
-async def api_get_recording(file_name: str):
-    video_path = VIDEO_DIR / file_name
-    if not video_path.exists():
-        return JSONResponse({"error": "not found"}, status_code=404)
-    return StreamingResponse(
-        open(video_path, "rb"),
-        media_type="video/mp4"
-    )
-    
-from fastapi.responses import FileResponse
-
-@app.get("/recordings/{file_name:path}")
-async def serve_video(file_name: str):
-    video_path = VIDEO_DIR / file_name
-    if not video_path.exists():
-        return JSONResponse({"error": "not found"}, status_code=404)
-    # ✅ FileResponse는 Range를 자동으로 처리하지만, 헤더를 주면 재요청이 빨라짐
-    return FileResponse(
-        video_path,
-        media_type="video/mp4",
-        headers={"Accept-Ranges": "bytes", "Cache-Control": "public, max-age=3600"}
-    )
-    
-# 2. Endpoint - save + return new filename
-@app.post("/api/save_skeleton/{file_name:path}")
-async def api_save_skeleton(file_name: str):
-    input_path = VIDEO_DIR / file_name
-    if not input_path.exists():
-        return JSONResponse({"error": "not found"}, status_code=404)
-
-    # skeleton_ + original name
-    output_name = f"skeleton_{file_name}"
-    output_path = VIDEO_DIR / output_name
-
-    # 이미 저장된 파일이 있으면 다시 만들지 않고 바로 반환
-    if output_path.exists():
-        return {"status": "already_exists", "saved_file": output_name}
-
-    ok = save_skeleton_video(input_path, output_path)
-    if not ok:
-        return JSONResponse({"error": "save failed"}, status_code=500)
-    return {"status": "saved", "saved_file": output_name}
-
-@app.get("/skeleton/{file_name:path}")
-async def play_skeleton(file_name: str):
-    # 이미 skeleton_ 파일이면 재추적 없이 원본 스트리밍만
-    if file_name.startswith("skeleton_"):
-        # 그냥 일반 파일로 취급 - 스켈레톤 재검출 안 함
-        video_path = VIDEO_DIR / file_name
-        return FileResponse(video_path, media_type="video/mp4")
-    video_path = VIDEO_DIR / file_name
-    return StreamingResponse(
-        generate_skeleton_image_frames(video_path),
-        media_type="multipart/x-mixed-replace; boundary=frame"
-    )
-    
-# 4. Delete - for 🗑 button
-@app.delete("/api/recordings/{file_name:path}")
-async def api_delete_recording(file_name: str):
-    video_path = VIDEO_DIR / file_name
-    if video_path.exists():
-        video_path.unlink()
-        return {"status": "deleted", "file": file_name}
-    return JSONResponse({"error": "not found"}, status_code=404)
-
-@app.get("/skeleton/{file_name:path}")
-async def generate_skeleton_frames(file_name: str):
-    return StreamingResponse(
-        generate_skeleton_image_frames(VIDEO_DIR / file_name),
-        media_type="multipart/x-mixed-replace; boundary=frame",
-    )
-
-    
-if __name__ == "__main__":
-    import uvicorn
-    uvicorn.run("video-server:app", host="0.0.0.0", port=8002, reload=True)
